@@ -1,0 +1,37 @@
+# Verification automatique a chaque push et a chaque pull request.
+# Meme controle que "make verifier" en local : si le JSON ou le code est
+# casse, GitHub l'affiche (croix rouge) avant que quelqu'un ne le lance.
+name: Verification
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verification:
+    name: Configuration et code
+    runs-on: ubuntu-latest
+    env:
+      RESEAU_CONFIG: topology/reseau.json
+    steps:
+      - name: Recuperation du depot
+        uses: actions/checkout@v4
+
+      - name: Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Validation de reseau.json
+        run: python3 topology/topologie.py --config topology/reseau.json --verifier
+
+      - name: Tests de config_reseau.py
+        run: python3 control/config_reseau.py
+
+      - name: Syntaxe Python
+        run: python3 -m py_compile control/*.py topology/*.py tests/*.py
+
+      - name: Analyse statique (pyflakes)
+        run: |
+          pip install pyflakes
+          pyflakes control topology tests

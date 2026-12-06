@@ -4,8 +4,8 @@ Mini-projet de sécurité réseau : un réseau d'entreprise émulé sous **Minin
 
 | Partie | Responsable | État |
 |---|---|---|
-| Infrastructure SDN : topologie, L2/STP, L3/routage, EtherChannel |  🟢 L2 et L3 terminés, EtherChannel en cours |
-| Firewall (ACL statiques + blocage dynamique) et Machine Learning |  ⚪ À venir |
+| Infrastructure SDN : topologie, L2/STP, L3/routage, EtherChannel | Yannick | 🟢 L2 et L3 terminés, EtherChannel en cours |
+| Firewall (ACL statiques + blocage dynamique) et Machine Learning | Associé | ⚪ À venir |
 
 ---
 
@@ -76,6 +76,20 @@ SDN/
 ├── topology/
 │   ├── topologie.py         # Construction du réseau Mininet
 │   └── reseau.json          # Description complète du réseau (source unique)
+├── scripts/                 # Automatisation (appelés par le Makefile)
+│   ├── commun.sh            # Variables et fonctions partagées
+│   ├── install.sh           # Installation complète de l'environnement
+│   ├── lab.sh               # Lancement Ryu + Mininet, arrêt propre
+│   ├── demo.sh              # Écran partagé tmux : Ryu | Mininet
+│   └── test.sh              # Lancement des tests automatiques
+├── tests/
+│   ├── test_reseau.py       # Tests automatiques générés depuis reseau.json
+│   └── rapports/            # Rapports Markdown produits par make test
+├── .github/workflows/
+│   └── verification.yml     # Vérification automatique à chaque push
+├── logs/                    # Logs du contrôleur (logs/ryu.log)
+├── requirements.txt         # Versions Python figées (Ryu, eventlet)
+├── Makefile                 # Menu : make install, make lab, make demo...
 └── README.md
 ```
 
@@ -85,26 +99,71 @@ SDN/
 
 ## Installation
 
-Testé sur Kali Linux (VM), Python 3.10, Ryu 4.34.
+Testé sur Kali Linux (VM), Python 3.9, Ryu 4.34, eventlet 0.30.2.
+
+> Ryu 4.34 et eventlet ne fonctionnent pas ensemble sous Python 3.10 avec les versions publiées : `make install` crée donc un environnement **Python 3.9**. Un environnement existant qui fonctionne déjà est conservé.
+
+**En une commande** : `make install`. Ou manuellement :
 
 ```bash
 # Mininet, Open vSwitch et outils
 sudo apt install mininet openvswitch-switch dnsmasq-base
 
 # Environnement Python avec uv
-uv venv .env -p 3.10
+uv venv .env -p 3.9
 source .env/bin/activate
 
 # Ryu ne s'installe pas avec les versions récentes de setuptools : correctif obligatoire
 uv pip install pip
 python -m pip install "setuptools==67.6.1" wheel pbr
-python -m pip install --no-build-isolation ryu==4.34 eventlet==0.30.2
+python -m pip install --no-build-isolation -r requirements.txt
 ryu-manager --version          # doit afficher : ryu-manager 4.34
 ```
 
 ---
 
-## Lancement
+## Automatisation
+
+Tout le cycle de vie du projet est automatisé. Le réseau est décrit dans un seul fichier (`reseau.json`) : la topologie, le contrôleur **et les tests** s'y adaptent automatiquement (*Infrastructure as Code*).
+
+Le **Makefile** sert de menu ; chaque commande appelle un script de `scripts/`, que l'on peut aussi lancer directement.
+
+```bash
+make              # liste des commandes
+make install      # installe tout : paquets, Open vSwitch, module VLAN, uv, Ryu (relançable sans risque)
+make verifier     # vérifie reseau.json, config_reseau.py et la syntaxe, sans rien lancer
+make lab          # lance Ryu + Mininet et ouvre la CLI ; tout s'arrête à la sortie
+make demo         # écran partagé (tmux) : logs Ryu à gauche, CLI Mininet à droite
+make test         # lance Ryu + tous les tests automatiques, et produit un rapport
+make test-rapide  # tests sans coupure de liens ni Internet (~1 min)
+make logs         # logs du contrôleur en direct
+make nettoyer     # arrête tout et nettoie Mininet (en cas de problème)
+```
+
+> ⚠️ `sudo mn -c` arrête aussi tous les `ryu-manager` en cours et efface `/tmp/*.log` : les scripts nettoient toujours Mininet **avant** de lancer Ryu, et les logs sont dans `logs/ryu.log`.
+
+### Tests automatiques (`make test`)
+
+Les tests ne sont pas écrits à la main : ils sont **générés à partir de `reseau.json`**. Un hôte, un VLAN ou un lien ajouté au JSON est testé automatiquement.
+
+| Famille | Ce qui est vérifié |
+|---|---|
+| Passerelles | Chaque hôte joint sa passerelle (`ttl=64`) |
+| Intra-VLAN | Les hôtes d'un même VLAN se joignent (commutation L2) |
+| Inter-VLAN | Toutes les paires de VLAN se joignent (`ttl=63` = routé par S-Coeur) |
+| Services | Serveur web (HTTP) et DNS déclarés dans le JSON |
+| Internet | Sortie par `nat0` depuis chaque VLAN |
+| Résilience | Chaque lien redondant est coupé : le temps de bascule est **mesuré**, puis le lien est rétabli. Les points uniques de défaillance sont **détectés** |
+
+Chaque exécution produit un rapport Markdown daté dans `tests/rapports/`. Le code de retour est non nul en cas d'échec.
+
+### Vérification continue (GitHub Actions)
+
+À chaque `git push`, GitHub exécute automatiquement les mêmes contrôles que `make verifier` (validation du JSON, tests de `config_reseau.py`, syntaxe, analyse statique). Une modification qui casse la configuration est signalée immédiatement par une croix rouge sur le dépôt.
+
+---
+
+## Lancement manuel
 
 Si `reseau.json` n'est pas trouvé automatiquement, indiquer son chemin :
 
@@ -203,7 +262,8 @@ Paquet ──► Table 0 : SÉCURITÉ ──► Table 1 : ACHEMINEMENT ──►
 - [ ] `firewall.py` : ACL statiques, anti VLAN hopping, API de blocage *(associé)*
 - [ ] `moniteur.py` : statistiques des flux pour le ML
 - [ ] `detection_ml.py` : classification du trafic et blocage dynamique *(associé)*
-- [ ] Automatisation du déploiement
+- [x] Automatisation : Makefile, tests générés depuis le JSON, GitHub Actions
+- [ ] Déploiement automatique des politiques du firewall par API *(avec l'associé)*
 - [ ] Supervision (Prometheus / Grafana)
 
 ## Références

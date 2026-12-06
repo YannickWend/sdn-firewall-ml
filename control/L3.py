@@ -9,11 +9,8 @@ Cette classe herite donc de SwitchL2 et ajoute :
   - la route par defaut vers nat0 par le reseau de transit (non tague) ;
   - la resolution ARP des destinations, avec mise en attente des paquets.
 
-Inspire de rest_router.py (RyuBook, chapitre 11), mais sans API REST : tout est
-lu dans config/reseau.json, et integre au STP (stplib, chapitre 6).
-
 Lancement (avec la partie L2 des autres switches) :
-    ryu-manager apps/switch_l2.py apps/switch_l3.py
+    ryu-manager L2.py L3.py
 
 Pipeline sur S-Coeur :
     table 0  prio 0xffff  BPDU -> controleur                   (stplib)
@@ -166,6 +163,8 @@ class SwitchL3(SwitchL2):
         dp = msg.datapath
         if not self.gere(dp.id):
             return
+        if msg.table_id != TABLE_ACHEMINEMENT:
+            return  # copie de la table de mesure (moniteur.py)
         in_port = msg.match['in_port']
         pkt = packet.Packet(msg.data)
         eth = pkt.get_protocol(ethernet.ethernet)

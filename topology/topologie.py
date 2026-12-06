@@ -219,9 +219,14 @@ def demarrer_services(net, cfg):
         service = h.get('service')
         hote = net.get(nom)
         if service == 'web':
-            info('*** %s : serveur web sur le port 80\n' % nom)
-            hote.cmd('cd /tmp && python3 -m http.server 80 '
-                     '> /tmp/%s-web.log 2>&1 &' % nom)
+            racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            services = os.path.join(racine, 'services')
+            info('*** %s : serveur web Apache sur le port 80\n' % nom)
+            # autoriser www-data a traverser jusqu'au site
+            hote.cmd('chmod o+x %s %s %s 2>/dev/null'
+                     % (os.path.dirname(racine), racine, services))
+            hote.cmd('bash %s/demarrer_apache.sh %s %s/site > /tmp/%s-web.log 2>&1'
+                     % (services, h['ip'], services, nom))
         elif service == 'dns':
             if hote.cmd('which dnsmasq').strip():
                 info('*** %s : serveur DNS (dnsmasq -> 8.8.8.8)\n' % nom)
@@ -237,7 +242,8 @@ def demarrer_services(net, cfg):
 def arreter_services(net, cfg):
     for nom, h in cfg['hotes'].items():
         if h.get('service') == 'web':
-            net.get(nom).cmd('pkill -f "http.server 80"')
+            racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            net.get(nom).cmd('bash %s/services/arreter_apache.sh' % racine)
         elif h.get('service') == 'dns':
             net.get(nom).cmd('[ -f /tmp/%s-dns.pid ] && kill $(cat /tmp/%s-dns.pid)'
                              % (nom, nom))

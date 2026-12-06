@@ -12,9 +12,6 @@ Base : simple_switch_stp_13.py (RyuBook, chapitre 6), adapte pour le projet :
 Lancement :
     ryu-manager control/L2.py
 
-Test de l'etape 2 (avant switch_l3.py), pour que S-Coeur commute aussi en L2 :
-    SWITCH_L2_ROLES=l2,l3 ryu-manager apps/switch_l2.py
-
 Pipeline (voir README) :
     table 0  prio 0xffff  BPDU -> controleur              (stplib)
     table 0  prio 0       defaut -> table 1               (ce module, cookie 0x20)
@@ -36,7 +33,8 @@ from ryu.ofproto import ofproto_v1_3
 from config_reseau import ConfigReseau
 
 TABLE_SECURITE = 0
-TABLE_ACHEMINEMENT = 1
+TABLE_MESURE = 1
+TABLE_ACHEMINEMENT = 2
 
 COOKIE_BASE = 0x20       # regles permanentes posees par ce module
 COOKIE_MAC = 0x21        # regles apprises (supprimees a chaque changement STP)
@@ -61,19 +59,11 @@ class SwitchL2(app_manager.RyuApp):
         self.cfg = ConfigReseau()
         roles = os.environ.get('SWITCH_L2_ROLES', 'l2')
         self.roles = set(r.strip() for r in roles.split(',') if r.strip())
-
-        # (dpid) -> {(vlan, mac): port}
         self.table_mac = {}
-        # (dpid) -> {port: etat STP}
         self.etat_ports = {}
-        # (dpid) -> horodatage du dernier vidage de la table MAC
         self.dernier_oubli = {}
-
-        # STP : priorites et temporisations depuis le JSON (tous les switches,
-        # S-Coeur compris : il doit participer au STP meme s'il n'est pas gere ici)
         self.stp = kwargs['stplib']
         self.stp.set_config(self.cfg.config_stplib())
-
         self.logger.info('[L2] %s', self.cfg.resume().replace('\n', '\n[L2] '))
         self.logger.info('[L2] Roles geres : %s', ', '.join(sorted(self.roles)))
 
@@ -139,9 +129,13 @@ class SwitchL2(app_manager.RyuApp):
         # Table 0 : par defaut, tout passe en table 1 (le firewall ajoutera
         # des regles plus prioritaires par-dessus)
         self.ajouter_regle(dp, TABLE_SECURITE, 0, parser.OFPMatch(),
+                           [parser.OFPInstructionGotoTable(TABLE_MESURE)],
+                           COOKIE_BASE)
+        # Table 1 (mesure) : si moniteur.py n'est pas lance, tout passe en table 2
+        self.ajouter_regle(dp, TABLE_MESURE, 0, parser.OFPMatch(),
                            [parser.OFPInstructionGotoTable(TABLE_ACHEMINEMENT)],
                            COOKIE_BASE)
-        # Table 1 : destination inconnue -> controleur
+        # Table 2 : destination inconnue -> controleur
         actions = [parser.OFPActionOutput(ofp.OFPP_CONTROLLER, ofp.OFPCML_NO_BUFFER)]
         self.ajouter_regle(dp, TABLE_ACHEMINEMENT, 0, parser.OFPMatch(),
                            [parser.OFPInstructionActions(ofp.OFPIT_APPLY_ACTIONS, actions)],
@@ -158,6 +152,8 @@ class SwitchL2(app_manager.RyuApp):
         dp = msg.datapath
         if not self.gere(dp.id):
             return
+        if msg.table_id != TABLE_ACHEMINEMENT:
+            return  # copie de la table de mesure (moniteur.py)
         ofp, parser = dp.ofproto, dp.ofproto_parser
         in_port = msg.match['in_port']
 

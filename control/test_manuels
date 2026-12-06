@@ -1,0 +1,63 @@
+Chaque hote peut joindre sa passerelles
+
+tel1 ping -c 2 10.1.20.254
+inv1 ping -c 2 10.1.30.254
+emp1 ping -c 2 10.1.40.254
+srv1 ping -c 2 10.1.50.254
+att1 ping -c 2 10.1.99.254
+
+
+
+LA communication intravlan : 
+
+ tel1 ping -c 2 tel2
+ tel2 ping -c 2 test1
+inv1 ping -c 2 inv2
+ emp1 ping -c 2 emp2
+ srv1 ping -c 2 srv2
+ 
+ 
+ intervlann :
+ 
+ 
+tel1 ping -c 2 inv1
+tel1 ping -c 2 emp1
+inv1 ping -c 2 srv1
+emp1 ping -c 2 att1
+srv1 ping -c 2 tel1
+att1 ping -c 2 emp1
+
+
+test serveur : 
+
+
+tel1 curl http://10.1.50.1
+emp1 dig @10.1.50.2 google.com
+
+
+
+internet 
+
+tel1 ping -c 2 8.8.8.8
+emp1 ping -c 2 8.8.8.8
+srv1 ping -c 2 8.8.8.8
+
+
+point unique de défaillance : 
+
+
+link dist1 acc down
+tel1 ping -c 3 10.1.20.254
+
+
+test du  STP 
+
+
+mininet> emp1 ping -i 0.2 10.1.50.1 > /tmp/bascule.txt &
+mininet> sh ip link set dist1-eth2 down
+mininet> sh ip link set dist2-eth2 down
+mininet> sh sleep 40
+mininet> emp1 pkill ping
+mininet> sh tail -2 /tmp/bascule.txt
+mininet> sh ip link set dist1-eth2 up
+mininet> sh ip link set dist2-eth2 up
