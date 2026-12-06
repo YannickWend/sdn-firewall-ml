@@ -11,13 +11,6 @@ Cette classe herite donc de SwitchL2 et ajoute :
 
 Lancement (avec la partie L2 des autres switches) :
     ryu-manager L2.py L3.py
-
-Pipeline sur S-Coeur :
-    table 0  prio 0xffff  BPDU -> controleur                   (stplib)
-    table 0  prio 0       defaut -> table 1                    (cookie 0x20)
-    table 1  prio 1000    MAC passerelle + IP dst -> routage    (cookie 0x31)
-    table 1  prio 100     (vlan, mac dst) -> port               (cookie 0x21)
-    table 1  prio 0       inconnu -> controleur                (cookie 0x20)
 """
 
 import ipaddress

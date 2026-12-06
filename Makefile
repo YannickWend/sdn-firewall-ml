@@ -1,6 +1,6 @@
-# Makefile - Menu du projet "Firewall SDN dynamique"
+# Makefile 
 #
-# Le Makefile ne contient pas de logique : chaque commande appelle un script
+# Chaque commande appelle un script
 # de scripts/, que l'on peut aussi lancer directement.
 #
 #   make            affiche ce menu

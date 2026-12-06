@@ -4,23 +4,16 @@ moniteur.py - Mesure des flux pour le dataset et le ML (partie data, MP2)
 A lancer avec l'infrastructure de l'equipe :
     ryu-manager L2.py L3.py moniteur.py
 
-Pipeline OpenFlow (une table par responsabilite) :
-    Table 0 : SECURITE      (firewall)        -> goto table 1
-    Table 1 : MESURE        (ce module)       -> goto table 2
-    Table 2 : ACHEMINEMENT  (L2.py / L3.py)
-
 Ce module n'achemine RIEN : il ne fait que compter.
   - Table 1, priorite 0  : tout le reste            -> goto table 2
   - Table 1, priorite 1  : IPv4 inconnu             -> copie au controleur + goto table 2
   - Table 1, priorite 10 : un flux IPv4 (5 champs)  -> goto table 2   (compteurs)
 Le paquet continue donc toujours son chemin normalement ; le controleur recoit
-seulement une copie (tronquee) du 1er paquet de chaque flux, pour creer la
+seulement une copie du 1er paquet de chaque flux, pour creer la
 regle de comptage. Ce 1er paquet est ajoute a la main aux compteurs (sinon un
 flux d'un seul paquet, comme une requete DNS, serait compte a 0).
 
-Sortie : ~/dataset/flows.csv, meme format que la v2 (14 colonnes), donc le meme
-notebook de nettoyage fonctionne. L'etiquette d'un flux est celle lue dans
-/tmp/mp2_label au moment ou le flux COMMENCE (et non au moment de la mesure).
+Sortie : ~/dataset/flows.csv
 """
 import csv
 import os

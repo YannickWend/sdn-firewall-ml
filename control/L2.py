@@ -11,12 +11,6 @@ Base : simple_switch_stp_13.py (RyuBook, chapitre 6), adapte pour le projet :
 
 Lancement :
     ryu-manager control/L2.py
-
-Pipeline (voir README) :
-    table 0  prio 0xffff  BPDU -> controleur              (stplib)
-    table 0  prio 0       defaut -> table 1               (ce module, cookie 0x20)
-    table 1  prio 100     (vlan, mac dst) -> port         (ce module, cookie 0x21)
-    table 1  prio 0       inconnu -> controleur           (ce module, cookie 0x20)
 """
 
 import os

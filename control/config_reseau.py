@@ -1,5 +1,5 @@
 """
-config_reseau.py - Lecture de config/reseau.json pour les applications Ryu.
+config_reseau.py : Lecture de config/reseau.json pour les applications Ryu.
 
 Toutes les applications (switch_l2, switch_l3, firewall, moniteur...) passent
 par cette classe : aucune adresse, aucun DPID, aucun numero de port n'est ecrit

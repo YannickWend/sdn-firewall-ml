@@ -1,32 +1,17 @@
 #!/usr/bin/env python3
 """
-Topologie Mininet du projet : firewall SDN dynamique avec Machine Learning.
+Topologie Mininet du projet.
 
 La topologie est entierement decrite dans config/reseau.json (switches, DPID,
 VLAN, liens, ports, hotes). Ce script ne fait que lire ce fichier et construire
 le reseau. Les applications Ryu lisent le meme fichier : il n'y a qu'une seule
 source de verite.
 
-    S-Coeur (L3) ── nat0 ── Internet
-     │   │   └── att1 (VLAN 99, attaquant externe)
-     │   │
-    DIST1 ══ DIST2          (double lien : EtherChannel po1, ou STP en repli)
-     │        ├── srv1  (VLAN 50, web)
-    S-ACC     └── srv2  (VLAN 50, DNS)
-     ├── tel1, tel2  (VLAN 20, voix)
-     ├── inv1, inv2  (VLAN 30, invites ; inv2 = malveillant)
-     └── emp1, emp2  (VLAN 40, employes)
-
 Utilisation :
     sudo python3 topologie.py                  # construit le reseau et ouvre la CLI
     sudo python3 topologie.py --sans-nat       # sans acces Internet
     sudo python3 topologie.py --sans-services  # sans demarrer le web et le DNS
     python3 topologie.py --verifier            # verifie la config, sans rien lancer
-
-IMPORTANT : le double lien DIST1 = DIST2 et le triangle Coeur/DIST1/DIST2
-forment des boucles. Lancer le controleur Ryu (STP) AVANT de faire des pings.
-Sans controleur, les switches (fail-mode secure) ne transmettent rien, il n'y
-a donc pas de tempete de broadcast.
 """
 
 import argparse

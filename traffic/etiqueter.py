@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-etiqueter.py - Re-etiquetage du dataset pour la detection d'anomalie (MP2).
+etiqueter.py : Re-etiquetage du dataset pour la detection d'anomalie.
 
 Le moniteur (control/moniteur.py) ecrit ~/dataset/flows.csv avec, pour chaque
 flux, son IP source et son horodatage. Le generateur (trafic/generer.py) ecrit

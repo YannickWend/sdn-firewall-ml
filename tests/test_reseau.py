@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-test_reseau.py - Tests automatiques de l'infrastructure SDN.
+test_reseau.py : Tests automatiques de l'infrastructure SDN.
 
 Les tests ne sont pas ecrits a la main : ils sont GENERES a partir de
 topology/reseau.json. Ajouter un hote, un VLAN ou un lien dans le JSON
@@ -16,7 +16,7 @@ Familles de tests :
                      mesure, puis le lien est retabli. Les liens sans redondance
                      (points uniques de defaillance) sont signales.
 
-Prerequis : le controleur Ryu doit tourner (make test s'en charge).
+Prerequis : le controleur Ryu doit tourner .
 
 Utilisation :
     sudo python3 tests/test_reseau.py

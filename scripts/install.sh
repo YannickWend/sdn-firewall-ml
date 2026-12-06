@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
-# install.sh - Installe tout l'environnement du projet sur une VM Debian/Kali.
+# install.sh Installe tout l'environnement du projet sur une VM Debian/Kali.
 #
 #   ./scripts/install.sh        (ou : make install)
 #
-# Le script est idempotent : on peut le relancer sans risque, chaque etape
+# On peut le relancer sans risque, chaque etape
 # verifie d'abord si elle est deja faite.
 #
 # Etapes :

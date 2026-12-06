@@ -1,8 +1,6 @@
-# Bibliotheques Python du controleur (versions figees).
+# Bibliotheques Python du controleur.
 # Installation : make install  (ou ./scripts/install.sh)
 #
 # Ryu 4.34 ne s'installe pas avec les versions recentes de setuptools :
-# install.sh installe d'abord setuptools==67.6.1, wheel et pbr, puis ce
-# fichier avec l'option --no-build-isolation.
 ryu==4.34
 eventlet==0.30.2

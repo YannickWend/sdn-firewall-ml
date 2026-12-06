@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-generer.py - Generateur de trafic realiste par hote + attaques (MP2).
+generer.py ; Generateur de trafic realiste par hote + attaques .
 
 Principe : CHAQUE hote lance son propre profil de comportement, selon son role,
-et tous tournent EN MEME TEMPS (un thread par hote). Le trafic est donc melange
-et realiste, contrairement a une generation "par phases".
+et tous tournent EN MEME TEMPS".
 
   - Clients normaux  : emp1, emp2 (employes), tel1, tel2 (voix), inv1 (invite)
   - Attaquants       : att1 (externe), inv2 (invite malveillant interne)
@@ -16,10 +15,8 @@ L'etiquetage se fait ensuite PAR SOURCE avec trafic/etiqueter.py : un flux est
 "attaque" s'il vient de l'attaquant pendant la fenetre, "normal" sinon. Normal
 et attaques peuvent donc tourner en meme temps sans fausser les etiquettes.
 
-La MESURE est faite par control/moniteur.py (cote Ryu, inchange). Ce script ne
+La MESURE est faite par control/moniteur.py. Ce script ne
 mesure rien : il genere seulement le trafic.
-
-Reseau construit AVEC NAT (les invites touchent aussi l'Internet reel).
 
 Usage :
   Terminal 1 : cd control && ryu-manager L2.py L3.py moniteur.py
